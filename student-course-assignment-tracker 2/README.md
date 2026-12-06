@@ -14,6 +14,9 @@ A responsive React Single Page Application (SPA) that helps college and universi
 - Client-side routes and a 404 page.
 - Local persistence using browser `localStorage`.
 
+  <img width="4032" height="1298" alt="image" src="https://github.com/user-attachments/assets/e85b8625-a91d-4019-b151-42c474089633" />
+
+
 ## Technologies
 
 - React and Vite
