@@ -1,31 +1,78 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState
+} from 'react';
 
 const AuthContext = createContext(null);
-const STORAGE_KEY = 'student-tracker-user';
+
+const USER_KEY = 'student-tracker-user';
+const TOKEN_KEY = 'student-tracker-token';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null; }
-    catch { return null; }
-  });
+  const [user, setUser] = useState(
+    JSON.parse(localStorage.getItem(USER_KEY)) || null
+  );
+
+  const [token, setToken] = useState(
+    localStorage.getItem(TOKEN_KEY) || null
+  );
 
   useEffect(() => {
-    if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    else localStorage.removeItem(STORAGE_KEY);
+    if (user)
+      localStorage.setItem(
+        USER_KEY,
+        JSON.stringify(user)
+      );
+    else localStorage.removeItem(USER_KEY);
   }, [user]);
 
-  function login({ name, email }) {
-    const nextUser = { name: name.trim() || email.split('@')[0], email, role: 'Student' };
-    setUser(nextUser);
+  function createToken(email) {
+    return btoa(
+      JSON.stringify({
+        email,
+        exp: Date.now() + 3600000
+      })
+    );
   }
 
-  function logout() { setUser(null); }
+  function login({ name, email }) {
+    const jwt = createToken(email);
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+    localStorage.setItem(TOKEN_KEY, jwt);
+
+    setToken(jwt);
+
+    setUser({
+      name,
+      email,
+      role: 'Student'
+    });
+  }
+
+  function logout() {
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+
+    setUser(null);
+    setToken(null);
+  }
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        login,
+        logout
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
-  const value = useContext(AuthContext);
-  if (!value) throw new Error('useAuth must be used within AuthProvider');
-  return value;
+  return useContext(AuthContext);
 }
